@@ -1,0 +1,11 @@
+# Project place file
+/world batle game.rbxlx
+
+# Roblox Studio lock files
+/*.rbxlx.lock
+/*.rbxl.lock
+
+# Node.js dependencies
+node_modules/
+
+sourcemap.json
