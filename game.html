@@ -66,6 +66,8 @@ html.touch-device #rotatePrompt span{display:block;max-width:380px;margin-top:12
 #overlay p{margin:6px;font-size:15px;opacity:.92}
 #overlay b{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.15);padding:2px 8px;border-radius:5px;color:#ffe08a}
 #overlay small{opacity:.65;margin-top:16px;max-width:560px;line-height:1.45}
+#publisherBrand{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;color:#e8edf2;font-size:13px;font-weight:800;letter-spacing:1.2px;text-shadow:0 2px 8px #000;pointer-events:none}
+#publisherBrand:before{content:"";width:8px;height:8px;border:2px solid #2563eb;border-radius:50%;box-shadow:0 0 10px rgba(37,99,235,.7)}
 #go{margin-top:22px;font-size:19px;letter-spacing:1px;padding:13px 40px;border-radius:30px;background:linear-gradient(135deg,#2563eb,#1d4ed8);border:1px solid rgba(147,197,253,.4);font-weight:700;box-shadow:0 8px 28px rgba(37,99,235,.55);transition:transform .15s,box-shadow .15s}
 #overlay:hover #go{transform:translateY(-2px);box-shadow:0 12px 34px rgba(37,99,235,.72)}
 .ovBtns{display:flex;gap:12px;align-items:center;margin-top:22px}
@@ -267,7 +269,7 @@ html.touch-device #rotatePrompt span{display:block;max-width:380px;margin-top:12
  <button id="joinRoomBtn" type="button">Connect Room</button>
 </div>
 <div class="ovBtns"><div id="go">▶ START OPERATION</div><button id="openGarage" type="button">🎨 TANK &amp; FLAG</button><button id="openSettings" type="button">⚙ SETTINGS</button></div>
-<small>Team up, survive five escalating assault waves, earn commander XP, and complete the daily contract.</small></div>
+<small>Team up, survive five escalating assault waves, earn commander XP, and complete the daily contract.</small><div id="publisherBrand" aria-label="Made by PREMT">PREMT</div></div>
 <div id="garageModal">
  <div class="setCard">
   <section class="garageStage" aria-label="Live 3D tank preview">
