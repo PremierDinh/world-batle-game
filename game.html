@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Steel Front — Armored Warfare</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#05070a;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:#e8edf2;user-select:none}
 canvas{display:block}
@@ -29,6 +29,23 @@ canvas{display:block}
 #minimap{position:absolute;right:18px;bottom:18px;width:168px;height:168px;border-radius:12px;border:1.5px solid rgba(140,210,255,.28);background:radial-gradient(circle,rgba(14,22,28,.86),rgba(7,10,14,.92));box-shadow:0 8px 26px rgba(0,0,0,.65),inset 0 0 18px rgba(0,120,180,.12)}
 #controlsHint{position:absolute;left:18px;bottom:18px;font-size:12px;opacity:.82;background:rgba(10,14,18,.68);backdrop-filter:blur(6px);padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12)}
 #controlsHint b{color:#ffcf67}
+#touchControls{display:none;position:fixed;inset:0;z-index:5;pointer-events:none}
+html.touch-device #touchControls{display:block}
+#moveStick{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:clamp(96px,22vw,132px);aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,255,255,.36);background:rgba(9,15,22,.36);box-shadow:inset 0 0 24px rgba(0,0,0,.4);touch-action:none;pointer-events:auto}
+#moveStick:before{content:"";position:absolute;inset:19%;border:1px solid rgba(255,255,255,.18);border-radius:50%}
+#moveKnob{position:absolute;left:50%;top:50%;width:43%;height:43%;border:1px solid rgba(255,255,255,.52);border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(111,176,255,.72),rgba(29,78,140,.62));box-shadow:0 3px 14px rgba(0,0,0,.5);transform:translate(calc(-50% + var(--stick-x,0px)),calc(-50% + var(--stick-y,0px)))}
+#moveLabel{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font-size:9px;font-weight:700;letter-spacing:1px;color:#dbeafe;text-shadow:0 1px 5px #000;white-space:nowrap}
+#touchActions{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:8px;pointer-events:none}
+.touchButton{min-width:56px;min-height:56px;border:1px solid rgba(255,255,255,.4);border-radius:50%;background:rgba(16,26,38,.78);color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px;text-shadow:0 1px 3px #000;box-shadow:0 4px 14px rgba(0,0,0,.4);touch-action:none;pointer-events:auto}
+.touchButton:active,.touchButton.active{background:rgba(37,99,235,.88);border-color:#93c5fd}
+#touchFire{width:72px;height:72px;background:rgba(153,39,30,.82);border-color:rgba(255,142,120,.72);font-size:12px}
+#touchAimHint{position:absolute;right:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(50%);color:rgba(255,255,255,.68);font-size:9px;letter-spacing:1px;text-shadow:0 1px 5px #000;pointer-events:none;white-space:nowrap}
+html.touch-device canvas{touch-action:none}
+html.touch-device #controlsHint{left:12px;bottom:150px;max-width:145px;font-size:10px;padding:6px 8px}
+html.touch-device #minimap{left:50%;right:auto;bottom:max(16px,env(safe-area-inset-bottom));width:76px;height:76px;transform:translateX(-50%);border-radius:8px}
+html.touch-device #career{display:none}
+html.touch-device #chatWrap{left:12px;bottom:145px;width:min(240px,65vw)}
+html.touch-device #touchAimHint{display:none}
 .bar{height:10px;background:rgba(255,255,255,.14);border-radius:5px;overflow:hidden;margin:5px 0 9px;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
 .bar div{height:100%;width:100%;transition:width .12s}
 #hp{background:linear-gradient(90deg,#e53935,#f59e0b 45%,#43d17a);box-shadow:0 0 10px rgba(67,209,122,.35)}
@@ -150,6 +167,42 @@ canvas{display:block}
 .roomBar input{width:110px}
 .roomBar button{padding:5px 12px;border-radius:6px;border:1px solid rgba(140,210,255,.35);background:rgba(59,130,246,.25);color:#fff;font-weight:600;cursor:pointer}
 .roomBar button:hover{background:rgba(59,130,246,.42)}
+@media(max-width:700px){
+ #overlay{justify-content:flex-start;overflow-y:auto;padding:14px 12px}
+ #overlay h1{font-size:clamp(28px,8vw,42px);letter-spacing:1px;white-space:nowrap}
+ #overlay h2{font-size:12px;margin-bottom:10px}
+ #overlay p{font-size:12px;line-height:1.4}
+ #overlay small{font-size:11px;margin-top:10px}
+ .roomBar{gap:5px;padding:7px;font-size:11px}
+ .roomBar select,.roomBar input,.roomBar button{font-size:12px}
+ .roomBar input{width:82px}
+ .ovBtns{margin-top:12px;gap:8px;flex-wrap:wrap;justify-content:center}
+ .ovBtns #go{font-size:16px;padding:11px 22px}
+ #openSettings,#openGarage{font-size:13px;padding:11px 14px}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #mission{display:none}
+ #stats{left:8px;top:8px;min-width:0;width:142px;padding:7px 9px;font-size:11px}
+ #score{right:8px;top:8px;min-width:88px;padding:7px 9px;font-size:11px}
+ #net{right:8px;top:96px;padding:6px 8px;font-size:10px}
+ #perfHud{right:8px;top:145px;font-size:9px}
+ #killFeed{right:8px;top:177px;font-size:10px}
+}
+@media(max-width:360px){
+ #moveStick{width:88px}
+ #touchActions{gap:4px}
+ .touchButton{min-width:48px;min-height:48px}
+ #touchFire{width:60px;height:60px}
+ html.touch-device #minimap{width:56px;height:56px}
+}
+@media(max-height:430px) and (orientation:landscape){
+ #overlay{padding:8px}
+ #overlay h1{font-size:32px}
+ #overlay h2{margin-bottom:4px}
+ #overlay p{margin:3px;font-size:11px}
+ #overlay small{margin-top:5px}
+ .ovBtns{margin-top:7px}
+}
 </style></head><body>
 <div id="hud">
  <div id="vignetteHit"></div>
@@ -182,6 +235,11 @@ canvas{display:block}
  <canvas id="minimap" width="168" height="168"></canvas>
  <div id="chatWrap"><div id="chatLog"></div><input id="chatInput" type="text" maxlength="80" placeholder="Press Enter to send..."></div>
  <div id="controlsHint"><b>WASD</b> drive | <b>Mouse / Q,E</b> aim | <b>Mouse up/down or ↑/↓</b> gun elevation | <b>Click</b> fire | <b>C</b> scope | <b>1-4</b> ammo | <b>Tab</b> board | <b>Enter</b> chat | <b>O</b> settings</div>
+ <div id="touchControls" aria-label="Touch controls">
+  <div id="moveStick" aria-label="Movement joystick"><span id="moveKnob"></span><span id="moveLabel">DRIVE</span></div>
+  <div id="touchAimHint">DRAG RIGHT SIDE TO AIM</div>
+  <div id="touchActions"><button class="touchButton" id="touchScope" type="button" aria-label="Toggle scope">SCOPE</button><button class="touchButton" id="touchFire" type="button" aria-label="Fire">FIRE</button></div>
+ </div>
  <div id="scoreboard"><h4>Live Battle Scoreboard</h4><table id="sbBody"><thead><tr><th>Nation</th><th>Commander</th><th>Tank</th><th>Kills</th><th>HP</th></tr></thead><tbody></tbody></table></div>
  <div id="msg"></div>
 </div>
@@ -268,6 +326,14 @@ import {Sky} from 'three/addons/objects/Sky.js';
 import {SSAOPass} from 'three/addons/postprocessing/SSAOPass.js';
 
 const $=id=>document.getElementById(id);
+const hasTouchInput=navigator.maxTouchPoints>0||'ontouchstart'in window;
+document.documentElement.classList.toggle('touch-device',hasTouchInput);
+if(hasTouchInput){
+ $('controlsHint').innerHTML='<b>TOUCH</b> Left stick: drive &amp; steer | Drag right side: aim';
+ const mobileHelp=$('overlay').querySelectorAll('p');
+ mobileHelp[0].textContent='Left joystick: drive and steer • Drag the right side: aim';
+ mobileHelp[1].textContent='Tap FIRE to shoot • Tap SCOPE to toggle the gunner optic';
+}
 const R=(a,b)=>a+Math.random()*(b-a);
 const normA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 const ARENA=165,BZ=1.45;
@@ -1274,6 +1340,21 @@ repairMarker.visible=false;
 scene.add(repairMarker);
 let intermission=0;
 const keys={};let mouseDown=false;
+let touchMovePointerId=null,touchLookPointerId=null,touchScopePointerId=null,touchFirePointerId=null;
+let touchMoveX=0,touchMoveY=0,touchLookX=0,touchLookY=0;
+const moveStick=$('moveStick'),moveKnob=$('moveKnob');
+function updateTouchMove(e){
+ const rect=moveStick.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.34;
+ let dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2);
+ const length=Math.hypot(dx,dy),scale=length>radius?radius/length:1;
+ dx*=scale;dy*=scale;
+ touchMoveX=dx/radius;touchMoveY=dy/radius;
+ moveKnob.style.setProperty('--stick-x',`${dx}px`);moveKnob.style.setProperty('--stick-y',`${dy}px`);
+}
+function resetTouchMove(){
+ touchMovePointerId=null;touchMoveX=0;touchMoveY=0;
+ moveKnob.style.setProperty('--stick-x','0px');moveKnob.style.setProperty('--stick-y','0px');
+}
 const MIN_GUN_PITCH=-.18,MAX_GUN_PITCH=.36;
 const CAREER_KEY='steel-front-career-v1';
 const dailyKey=new Date().toISOString().slice(0,10);
@@ -1674,7 +1755,10 @@ function update(dt){
  if(engOsc&&engGain){engOsc.frequency.value=34+Math.abs(player.v)*3.4;engGain.gain.value=muted?0:.045+Math.abs(player.v)*.004}
  const ps=getPlayerStats();
  const chatOpen=$('chatInput').style.display==='block';
- const thr=chatOpen||player.dead?0:(keys.KeyW?1:0)-(keys.KeyS?.6:0),trn=chatOpen||player.dead?0:(keys.KeyA?1:0)-(keys.KeyD?1:0);
+ const keyboardThr=(keys.KeyW?1:0)-(keys.KeyS?.6:0),keyboardTrn=(keys.KeyA?1:0)-(keys.KeyD?1:0);
+ const stickThr=touchMoveY<-.12?-touchMoveY:touchMoveY>.12?-touchMoveY*.6:0;
+ const thr=chatOpen||player.dead?0:touchMovePointerId!==null?stickThr:keyboardThr;
+ const trn=chatOpen||player.dead?0:touchMovePointerId!==null?-touchMoveX:keyboardTrn;
  const tk=chatOpen?0:(keys.KeyQ||keys.ArrowLeft?1:0)-(keys.KeyE||keys.ArrowRight?1:0);
  const pitchInput=chatOpen||player.dead?0:(keys.ArrowUp?1:0)-(keys.ArrowDown?1:0);
  const sensNow=scoped?cfg.scopeSens:cfg.sens;
@@ -1795,6 +1879,9 @@ function setScope(on){
  scoped=on;
  $('scope').style.display=on?'block':'none';
  $('cross').style.display=on?'none':'block';
+ $('touchScope').classList.toggle('active',on);
+ $('touchScope').textContent=on?'WIDE':'SCOPE';
+ $('touchScope').setAttribute('aria-pressed',String(on));
  camera.fov=on?24:cfg.fov;camera.updateProjectionMatrix();
 }
 
@@ -1917,6 +2004,52 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Tab')$('scoreboard').style.display='none'});
 addEventListener('mousedown',e=>{if(e.button===0)mouseDown=true;if(e.button===2&&playing)setScope(!scoped)});
 addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false});
+moveStick.addEventListener('pointerdown',e=>{
+ if(!playing||touchMovePointerId!==null)return;
+ e.preventDefault();e.stopPropagation();touchMovePointerId=e.pointerId;
+ moveStick.setPointerCapture(e.pointerId);updateTouchMove(e);
+});
+moveStick.addEventListener('pointermove',e=>{if(e.pointerId===touchMovePointerId)updateTouchMove(e)});
+moveStick.addEventListener('pointerup',e=>{if(e.pointerId===touchMovePointerId)resetTouchMove()});
+moveStick.addEventListener('pointercancel',e=>{if(e.pointerId===touchMovePointerId)resetTouchMove()});
+$('touchScope').addEventListener('pointerdown',e=>{
+ if(!playing||touchScopePointerId!==null)return;
+ e.preventDefault();e.stopPropagation();touchScopePointerId=e.pointerId;
+ $('touchScope').setPointerCapture(e.pointerId);
+});
+$('touchScope').addEventListener('pointerup',e=>{
+ if(e.pointerId!==touchScopePointerId)return;
+ touchScopePointerId=null;if(playing)setScope(!scoped);
+});
+$('touchScope').addEventListener('pointercancel',e=>{if(e.pointerId===touchScopePointerId)touchScopePointerId=null});
+$('touchFire').addEventListener('pointerdown',e=>{
+ if(!playing||touchFirePointerId!==null)return;
+ e.preventDefault();e.stopPropagation();touchFirePointerId=e.pointerId;mouseDown=true;
+ $('touchFire').setPointerCapture(e.pointerId);
+});
+const releaseTouchFire=e=>{
+ if(e.pointerId!==touchFirePointerId)return;
+ touchFirePointerId=null;mouseDown=false;
+};
+$('touchFire').addEventListener('pointerup',releaseTouchFire);
+$('touchFire').addEventListener('pointercancel',releaseTouchFire);
+addEventListener('pointerdown',e=>{
+ if(!hasTouchInput||e.pointerType!=='touch'||!playing||player.dead||e.target.closest('#touchControls'))return;
+ if(e.clientX<innerWidth*.4)return;
+ touchLookPointerId=e.pointerId;touchLookX=e.clientX;touchLookY=e.clientY;
+});
+addEventListener('pointermove',e=>{
+ if(e.pointerId!==touchLookPointerId)return;
+ const dx=e.clientX-touchLookX,dy=e.clientY-touchLookY;
+ touchLookX=e.clientX;touchLookY=e.clientY;
+ if($('chatInput').style.display==='block'||player.dead)return;
+ const sensNow=scoped?cfg.scopeSens:cfg.sens;
+ player.aim-=dx*(scoped?.0035:.006)*sensNow;
+ player.aimPitch=THREE.MathUtils.clamp(player.aimPitch-dy*(scoped?.0035:.005),MIN_GUN_PITCH,MAX_GUN_PITCH);
+},{passive:false});
+const endTouchLook=e=>{if(e.pointerId===touchLookPointerId)touchLookPointerId=null};
+addEventListener('pointerup',endTouchLook);
+addEventListener('pointercancel',endTouchLook);
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{
  mx=(e.clientX/innerWidth-.5)*2;my=(e.clientY/innerHeight-.5)*2;
@@ -1927,7 +2060,7 @@ addEventListener('mousemove',e=>{
 });
 let paused=false;
 const SETTINGS_KEY='steel-front-settings-v1';
-const defaultCfg={quality:'high',aa:'msaa4',shadows:true,ao:true,bloom:true,weather:true,fov:62,sens:1.0,scopeSens:1.0,shake:true,volume:.8,mute:false,minimap:true,hints:true,perf:true,fpsCap:0,skin:'woodland',flag:'VN',name:'Commander',ammo:'apfsds',barrel:'standard',style:'t72'};
+const defaultCfg={quality:hasTouchInput?'low':'high',aa:hasTouchInput?'off':'msaa4',shadows:!hasTouchInput,ao:!hasTouchInput,bloom:!hasTouchInput,weather:!hasTouchInput,fov:62,sens:1.0,scopeSens:1.0,shake:true,volume:.8,mute:false,minimap:true,hints:true,perf:true,fpsCap:0,skin:'woodland',flag:'VN',name:'Commander',ammo:'apfsds',barrel:'standard',style:'t72'};
 const cfg=(()=>{try{return Object.assign({},defaultCfg,JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'))}catch{return {...defaultCfg}}})();
 function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(cfg))}catch{}}
 function applySettings(){
