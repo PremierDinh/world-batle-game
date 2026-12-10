@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Steel Front — Armored Warfare</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="dns-prefetch" href="https://unpkg.com">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#05070a;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:#e8edf2;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#05070a;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:#e8edf2;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas{display:block}
 #hud{position:fixed;inset:0;pointer-events:none}
 #dmgFlash{position:absolute;inset:0;background:radial-gradient(circle,transparent 42%,rgba(235,28,14,.72) 100%);opacity:0;transition:opacity .1s}
@@ -29,16 +31,16 @@ canvas{display:block}
 #minimap{position:absolute;right:18px;bottom:18px;width:168px;height:168px;border-radius:12px;border:1.5px solid rgba(140,210,255,.28);background:radial-gradient(circle,rgba(14,22,28,.86),rgba(7,10,14,.92));box-shadow:0 8px 26px rgba(0,0,0,.65),inset 0 0 18px rgba(0,120,180,.12)}
 #controlsHint{position:absolute;left:18px;bottom:18px;font-size:12px;opacity:.82;background:rgba(10,14,18,.68);backdrop-filter:blur(6px);padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12)}
 #controlsHint b{color:#ffcf67}
-#touchControls{display:none;position:fixed;inset:0;z-index:5;pointer-events:none}
+#touchControls{display:none;position:fixed;inset:0;z-index:5;pointer-events:none;touch-action:none}
 html.touch-device #touchControls{display:block}
 #moveStick{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:clamp(96px,22vw,132px);aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,255,255,.36);background:rgba(9,15,22,.36);box-shadow:inset 0 0 24px rgba(0,0,0,.4);touch-action:none;pointer-events:auto}
 #moveStick:before{content:"";position:absolute;inset:19%;border:1px solid rgba(255,255,255,.18);border-radius:50%}
 #moveKnob{position:absolute;left:50%;top:50%;width:43%;height:43%;border:1px solid rgba(255,255,255,.52);border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(111,176,255,.72),rgba(29,78,140,.62));box-shadow:0 3px 14px rgba(0,0,0,.5);transform:translate(calc(-50% + var(--stick-x,0px)),calc(-50% + var(--stick-y,0px)))}
 #moveLabel{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);font-size:9px;font-weight:700;letter-spacing:1px;color:#dbeafe;text-shadow:0 1px 5px #000;white-space:nowrap}
-#touchActions{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:8px;pointer-events:none}
-.touchButton{min-width:56px;min-height:56px;border:1px solid rgba(255,255,255,.4);border-radius:50%;background:rgba(16,26,38,.78);color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px;text-shadow:0 1px 3px #000;box-shadow:0 4px 14px rgba(0,0,0,.4);touch-action:none;pointer-events:auto}
+#touchActions{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:12px;pointer-events:none}
+.touchButton{min-width:62px;min-height:62px;border:1px solid rgba(255,255,255,.4);border-radius:50%;background:rgba(16,26,38,.82);color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px;text-shadow:0 1px 3px #000;box-shadow:0 4px 14px rgba(0,0,0,.4);touch-action:none;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .touchButton:active,.touchButton.active{background:rgba(37,99,235,.88);border-color:#93c5fd}
-#touchFire{width:72px;height:72px;background:rgba(153,39,30,.82);border-color:rgba(255,142,120,.72);font-size:12px}
+#touchFire{width:82px;height:82px;background:rgba(153,39,30,.88);border-color:rgba(255,142,120,.82);font-size:12px}
 #touchAimHint{position:absolute;right:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(50%);color:rgba(255,255,255,.68);font-size:9px;letter-spacing:1px;text-shadow:0 1px 5px #000;pointer-events:none;white-space:nowrap}
 html.touch-device canvas{touch-action:none}
 html.touch-device #controlsHint{left:12px;bottom:150px;max-width:145px;font-size:10px;padding:6px 8px}
@@ -411,10 +413,11 @@ function playReload(){
 }
 
 // ===== RENDERER & SCENE =====
-const PR=Math.min(devicePixelRatio,1.75);
+// Keep first-frame WebGL buffers small on high-density mobile displays.
+const PR=Math.min(devicePixelRatio,hasTouchInput?1:1.5);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(PR);renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=!hasTouchInput;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 document.body.prepend(renderer.domElement);
@@ -485,7 +488,7 @@ oldEnvironment.dispose();pmrem.dispose();
 scene.fog=new THREE.FogExp2(0xb2c2ca,.0026);
 scene.add(new THREE.HemisphereLight(0xd9ecff,0x5a4c38,1.2));
 const sun=new THREE.DirectionalLight(0xffe9c8,3.6);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.castShadow=!hasTouchInput;sun.shadow.mapSize.set(hasTouchInput?1024:2048,hasTouchInput?1024:2048);
 const sc_=sun.shadow.camera;sc_.left=-108;sc_.right=108;sc_.top=108;sc_.bottom=-108;sc_.near=1;sc_.far=360;sun.shadow.bias=-0.00035;sun.shadow.normalBias=.035;sun.shadow.radius=2.5;
 scene.add(sun,sun.target);
 // Cool atmospheric rim/fill light from opposite side for richer 3D form
@@ -1372,7 +1375,7 @@ function syncTouchOrientation(){
  const prompt=$('rotatePrompt');
  if(!prompt)return;
  const portrait=hasTouchInput&&innerHeight>innerWidth;
- const shouldPrompt=playing&&portrait;
+ const shouldPrompt=portrait;
  prompt.style.display=shouldPrompt?'flex':'none';
  if(portrait){
   resetTouchMove();touchLookPointerId=null;touchLookDX=0;touchLookDY=0;
@@ -1387,6 +1390,7 @@ function requestLandscape(){
   Promise.resolve(document.documentElement.requestFullscreen()).then(lockLandscape,lockLandscape);
  }else lockLandscape();
 }
+if(hasTouchInput){syncTouchOrientation();screen.orientation?.addEventListener?.('change',syncTouchOrientation)}
 const MIN_GUN_PITCH=-.18,MAX_GUN_PITCH=.36;
 const CAREER_KEY='steel-front-career-v1';
 const dailyKey=new Date().toISOString().slice(0,10);
@@ -2003,15 +2007,21 @@ function updateLabels(){
   el.lastChild.firstChild.style.width=Math.max(0,Math.min(100,it.hp/it.max*100))+'%';
  }
 }
-let last=performance.now(),fpsFrames=0,fpsTime=0,fpsVal=60;
+let last=performance.now(),fpsFrames=0,fpsTime=0,fpsVal=60,loopRaf=0;
 function loop(now){
- if(cfg.fpsCap>0&&now-last<(1000/cfg.fpsCap)-1){requestAnimationFrame(loop);return}
+ loopRaf=0;
+ if(document.hidden)return;
+ if(cfg.fpsCap>0&&now-last<(1000/cfg.fpsCap)-1){loopRaf=requestAnimationFrame(loop);return}
  const dt=Math.min(.05,(now-last)/1000);last=now;
  fpsFrames++;fpsTime+=dt;if(fpsTime>=.5){fpsVal=Math.round(fpsFrames/fpsTime);fpsFrames=0;fpsTime=0;$('perfHud').textContent=`FPS: ${fpsVal} • Ping: ${netOnline?netPing+' ms':'--'}`}
  update(dt);updateFx(dt);updateDestruction(dt);updateBoom(dt);updateCam(dt);updateLabels();
  gradePass.uniforms.time.value=(now*.001)%100;
- composer.render();requestAnimationFrame(loop);
+ composer.render();loopRaf=requestAnimationFrame(loop);
 }
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){if(loopRaf)cancelAnimationFrame(loopRaf);loopRaf=0;return}
+ last=performance.now();if(!loopRaf)loopRaf=requestAnimationFrame(loop);
+});
 addEventListener('keydown',e=>{
  const chatInp=$('chatInput');
  if(e.code==='Enter'&&playing){
@@ -2075,6 +2085,7 @@ $('touchFire').addEventListener('pointercancel',releaseTouchFire);
 addEventListener('pointerdown',e=>{
  if(!hasTouchInput||e.pointerType!=='touch'||!playing||player.dead||e.target.closest('#touchControls'))return;
  if(e.clientX<innerWidth*.4)return;
+ try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}
  touchLookPointerId=e.pointerId;touchLookX=e.clientX;touchLookY=e.clientY;touchLookDX=0;touchLookDY=0;
 });
 addEventListener('pointermove',e=>{
@@ -2257,5 +2268,5 @@ renderCareer();
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&playing){playing=false;paused=true;setScope(false);$('overlay').style.display='flex';$('go').textContent='▶ RESUME';$('res').textContent='Paused'}});
 connectMultiplayer();
 spawnWave(3);
-requestAnimationFrame(loop);
+loopRaf=requestAnimationFrame(loop);
 </script></body></html>
