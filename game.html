@@ -5,6 +5,8 @@
 <link rel="dns-prefetch" href="https://unpkg.com">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#05070a;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:#e8edf2;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html{height:100%;height:100dvh;background:#05070a}
+body{height:100%;height:100dvh}
 canvas{display:block}
 #hud{position:fixed;inset:0;pointer-events:none}
 #dmgFlash{position:absolute;inset:0;background:radial-gradient(circle,transparent 42%,rgba(235,28,14,.72) 100%);opacity:0;transition:opacity .1s}
@@ -218,6 +220,21 @@ html.touch-device #rotatePrompt span{display:block;max-width:380px;margin-top:12
  html.touch-device #perfHud{right:8px;top:76px;font-size:9px}
  html.touch-device #killFeed{right:8px;top:104px;font-size:10px}
  html.touch-device #controlsHint{bottom:160px}
+}
+/* Keep the battlefield responsive to notches, compact screens, and keyboard users. */
+@supports(padding:max(0px)){
+ #overlay{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom))}
+}
+:focus-visible{outline:2px solid #93c5fd;outline-offset:3px}
+@media(max-width:700px), (pointer:coarse){
+ .panel{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 5px 18px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.07)}
+ #overlay{backdrop-filter:blur(4px)}
+ #touchActions{gap:clamp(8px,2vw,14px)}
+ .touchButton{min-width:64px;min-height:64px}
+ #touchFire{width:clamp(70px,18vw,88px);height:clamp(70px,18vw,88px)}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
 </style></head><body>
 <div id="hud">
@@ -2031,7 +2048,7 @@ addEventListener('keydown',e=>{
   if(chatInp.style.display==='block'){
    const txt=chatInp.value.trim();
    if(txt){if(netSocket?.readyState===WebSocket.OPEN)netSocket.send(JSON.stringify({type:'chat',text:txt}));else addChatMsg(cfg.name||'Commander',cfg.flag,txt)}
-   chatInp.value='';chatInp.style.display='none';try{Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(()=>{})}catch{}
+   chatInp.value='';chatInp.style.display='none';if(!hasTouchInput){try{Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(()=>{})}catch{}}
   }else{
    chatInp.style.display='block';chatInp.focus();document.exitPointerLock?.();
   }
@@ -2264,10 +2281,10 @@ $('overlay').addEventListener('click',e=>{
  paused=false;
  if(hasTouchInput)requestLandscape();
  $('overlay').style.display='none';playing=true;syncTouchOrientation();
- try{Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(()=>{})}catch{}
+ if(!hasTouchInput){try{Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(()=>{})}catch{}}
 });
 renderCareer();
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&playing){playing=false;paused=true;setScope(false);$('overlay').style.display='flex';$('go').textContent='▶ RESUME';$('res').textContent='Paused'}});
+document.addEventListener('pointerlockchange',()=>{if(!hasTouchInput&&!document.pointerLockElement&&playing){playing=false;paused=true;setScope(false);$('overlay').style.display='flex';$('go').textContent='▶ RESUME';$('res').textContent='Paused'}});
 connectMultiplayer();
 spawnWave(3);
 loopRaf=requestAnimationFrame(loop);
