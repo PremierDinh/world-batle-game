@@ -8,7 +8,7 @@
 4. Start the battle server with `npm start`.
 5. Open `http://localhost:8080` in the browser.
 
-On phones and tablets, use the left joystick to drive and steer, drag the right side of the screen to aim, and tap **FIRE** or **SCOPE**. New touch-device profiles default to low graphics settings for better performance.
+On phones and tablets, start the game in landscape mode. It requests fullscreen and landscape orientation when the browser supports them; otherwise, rotate the device when prompted. Use the left joystick to drive and steer, drag the right side to aim, and tap **FIRE** or **SCOPE**. New touch-device profiles default to low graphics settings for better performance.
 
 ## Play with another person on the same Wi-Fi
 

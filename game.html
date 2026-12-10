@@ -34,7 +34,7 @@ html.touch-device #touchControls{display:block}
 #moveStick{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:clamp(96px,22vw,132px);aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,255,255,.36);background:rgba(9,15,22,.36);box-shadow:inset 0 0 24px rgba(0,0,0,.4);touch-action:none;pointer-events:auto}
 #moveStick:before{content:"";position:absolute;inset:19%;border:1px solid rgba(255,255,255,.18);border-radius:50%}
 #moveKnob{position:absolute;left:50%;top:50%;width:43%;height:43%;border:1px solid rgba(255,255,255,.52);border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(111,176,255,.72),rgba(29,78,140,.62));box-shadow:0 3px 14px rgba(0,0,0,.5);transform:translate(calc(-50% + var(--stick-x,0px)),calc(-50% + var(--stick-y,0px)))}
-#moveLabel{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font-size:9px;font-weight:700;letter-spacing:1px;color:#dbeafe;text-shadow:0 1px 5px #000;white-space:nowrap}
+#moveLabel{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);font-size:9px;font-weight:700;letter-spacing:1px;color:#dbeafe;text-shadow:0 1px 5px #000;white-space:nowrap}
 #touchActions{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:8px;pointer-events:none}
 .touchButton{min-width:56px;min-height:56px;border:1px solid rgba(255,255,255,.4);border-radius:50%;background:rgba(16,26,38,.78);color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px;text-shadow:0 1px 3px #000;box-shadow:0 4px 14px rgba(0,0,0,.4);touch-action:none;pointer-events:auto}
 .touchButton:active,.touchButton.active{background:rgba(37,99,235,.88);border-color:#93c5fd}
@@ -46,6 +46,9 @@ html.touch-device #minimap{left:50%;right:auto;bottom:max(16px,env(safe-area-ins
 html.touch-device #career{display:none}
 html.touch-device #chatWrap{left:12px;bottom:145px;width:min(240px,65vw)}
 html.touch-device #touchAimHint{display:none}
+html.touch-device #rotatePrompt{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgba(4,7,11,.94);color:#fff;text-align:center}
+html.touch-device #rotatePrompt strong{display:block;color:#ffcf67;font-size:clamp(22px,6vw,34px);letter-spacing:2px}
+html.touch-device #rotatePrompt span{display:block;max-width:380px;margin-top:12px;color:#cbd5e1;font-size:15px;line-height:1.5}
 .bar{height:10px;background:rgba(255,255,255,.14);border-radius:5px;overflow:hidden;margin:5px 0 9px;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
 .bar div{height:100%;width:100%;transition:width .12s}
 #hp{background:linear-gradient(90deg,#e53935,#f59e0b 45%,#43d17a);box-shadow:0 0 10px rgba(67,209,122,.35)}
@@ -203,6 +206,15 @@ html.touch-device #touchAimHint{display:none}
  #overlay small{margin-top:5px}
  .ovBtns{margin-top:7px}
 }
+@media(orientation:landscape) and (max-height:500px){
+ html.touch-device #mission{display:none}
+ html.touch-device #stats{left:8px;top:8px;min-width:0;width:170px;padding:7px 9px;font-size:11px}
+ html.touch-device #score{right:8px;top:8px;min-width:90px;padding:7px 9px;font-size:11px}
+ html.touch-device #net,html.touch-device #career{display:none}
+ html.touch-device #perfHud{right:8px;top:76px;font-size:9px}
+ html.touch-device #killFeed{right:8px;top:104px;font-size:10px}
+ html.touch-device #controlsHint{bottom:160px}
+}
 </style></head><body>
 <div id="hud">
  <div id="vignetteHit"></div>
@@ -285,6 +297,7 @@ html.touch-device #touchAimHint{display:none}
   <div class="setActions"><button class="setBtn primary" id="closeGarage" type="button">Done</button></div>
  </div>
 </div>
+<div id="rotatePrompt" role="status" aria-live="polite"><div><strong>ROTATE YOUR DEVICE</strong><span>Turn your phone or tablet sideways to play Steel Front in landscape.</span></div></div>
 <div id="settingsModal">
  <div class="setCard">
   <h3>⚙ Settings <button class="setBtn" id="closeSettingsTop" type="button">✕</button></h3>
@@ -326,7 +339,7 @@ import {Sky} from 'three/addons/objects/Sky.js';
 import {SSAOPass} from 'three/addons/postprocessing/SSAOPass.js';
 
 const $=id=>document.getElementById(id);
-const hasTouchInput=navigator.maxTouchPoints>0||'ontouchstart'in window;
+const hasTouchInput=navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches;
 document.documentElement.classList.toggle('touch-device',hasTouchInput);
 if(hasTouchInput){
  $('controlsHint').innerHTML='<b>TOUCH</b> Left stick: drive &amp; steer | Drag right side: aim';
@@ -456,7 +469,7 @@ function updateAA(){
  fxaaPass.material.uniforms.resolution.value.set(1/(innerWidth*pr),1/(innerHeight*pr));
  composer.setSize(innerWidth,innerHeight);
 }
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);ssaoPass.setSize(innerWidth,innerHeight);updateAA()});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);ssaoPass.setSize(innerWidth,innerHeight);updateAA();syncTouchOrientation()});
 
 // sky, clouds, light
 const sky=new Sky();sky.scale.setScalar(400);scene.add(sky);
@@ -1341,7 +1354,7 @@ scene.add(repairMarker);
 let intermission=0;
 const keys={};let mouseDown=false;
 let touchMovePointerId=null,touchLookPointerId=null,touchScopePointerId=null,touchFirePointerId=null;
-let touchMoveX=0,touchMoveY=0,touchLookX=0,touchLookY=0;
+let touchMoveX=0,touchMoveY=0,touchLookX=0,touchLookY=0,touchLookDX=0,touchLookDY=0;
 const moveStick=$('moveStick'),moveKnob=$('moveKnob');
 function updateTouchMove(e){
  const rect=moveStick.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.34;
@@ -1354,6 +1367,25 @@ function updateTouchMove(e){
 function resetTouchMove(){
  touchMovePointerId=null;touchMoveX=0;touchMoveY=0;
  moveKnob.style.setProperty('--stick-x','0px');moveKnob.style.setProperty('--stick-y','0px');
+}
+function syncTouchOrientation(){
+ const prompt=$('rotatePrompt');
+ if(!prompt)return;
+ const portrait=hasTouchInput&&innerHeight>innerWidth;
+ const shouldPrompt=playing&&portrait;
+ prompt.style.display=shouldPrompt?'flex':'none';
+ if(portrait){
+  resetTouchMove();touchLookPointerId=null;touchLookDX=0;touchLookDY=0;
+  touchScopePointerId=null;touchFirePointerId=null;mouseDown=false;
+ }
+}
+function requestLandscape(){
+ const lockLandscape=()=>{
+  if(typeof screen.orientation?.lock==='function')screen.orientation.lock('landscape').catch(()=>{});
+ };
+ if(typeof document.documentElement.requestFullscreen==='function'){
+  Promise.resolve(document.documentElement.requestFullscreen()).then(lockLandscape,lockLandscape);
+ }else lockLandscape();
 }
 const MIN_GUN_PITCH=-.18,MAX_GUN_PITCH=.36;
 const CAREER_KEY='steel-front-career-v1';
@@ -1751,7 +1783,7 @@ function drawMinimap(){
 // ===== GAMEPLAY LOOP =====
 let mx=0,my=0,hitTimer=0,dmgTimer=0;
 function update(dt){
- if(!playing){if(engGain)engGain.gain.value=0;return}
+ if(!playing||hasTouchInput&&innerHeight>innerWidth){if(engGain)engGain.gain.value=0;return}
  if(engOsc&&engGain){engOsc.frequency.value=34+Math.abs(player.v)*3.4;engGain.gain.value=muted?0:.045+Math.abs(player.v)*.004}
  const ps=getPlayerStats();
  const chatOpen=$('chatInput').style.display==='block';
@@ -1764,8 +1796,15 @@ function update(dt){
  const sensNow=scoped?cfg.scopeSens:cfg.sens;
  player.aim+=tk*dt*(scoped?1.0:2.2)*ps.aimM;
  player.aimPitch=THREE.MathUtils.clamp(player.aimPitch+pitchInput*dt*.75,MIN_GUN_PITCH,MAX_GUN_PITCH);
- if(!document.pointerLockElement&&Math.abs(mx)>.15&&!chatOpen)player.aim-=mx*dt*(scoped?1.0:2.5)*sensNow*ps.aimM;
- if(!document.pointerLockElement&&Math.abs(my)>.15&&!chatOpen)player.aimPitch=THREE.MathUtils.clamp(player.aimPitch-my*dt*.45,MIN_GUN_PITCH,MAX_GUN_PITCH);
+ if(!hasTouchInput&&!document.pointerLockElement&&Math.abs(mx)>.15&&!chatOpen)player.aim-=mx*dt*(scoped?1.0:2.5)*sensNow*ps.aimM;
+ if(!hasTouchInput&&!document.pointerLockElement&&Math.abs(my)>.15&&!chatOpen)player.aimPitch=THREE.MathUtils.clamp(player.aimPitch-my*dt*.45,MIN_GUN_PITCH,MAX_GUN_PITCH);
+ if(touchLookPointerId!==null&&!chatOpen){
+  const smoothing=1-Math.exp(-dt*24),dx=touchLookDX*smoothing,dy=touchLookDY*smoothing;
+  touchLookDX-=dx;touchLookDY-=dy;
+  const touchSens=scoped?cfg.scopeSens:cfg.sens;
+  player.aim-=dx*(scoped?.0025:.0045)*touchSens*ps.aimM;
+  player.aimPitch=THREE.MathUtils.clamp(player.aimPitch-dy*(scoped?.0025:.004),MIN_GUN_PITCH,MAX_GUN_PITCH);
+ }
  moveTank(player,thr,trn*(thr<0?-1:1)*ps.turnM,dt,(keys.ShiftLeft?15:10)*ps.spdM);
  for(const r of remotePlayers.values()){r.t.group.position.x+=(r.x-r.t.group.position.x)*Math.min(1,dt*12);r.t.group.position.z+=(r.z-r.t.group.position.z)*Math.min(1,dt*12);r.t.group.rotation.y+=(normA(r.heading-r.t.group.rotation.y))*Math.min(1,dt*12);r.t.turret?.rotation.set(0,normA(r.aim-r.t.group.rotation.y),0);r.t.barrel.rotation.x=-(r.aimPitch||0)}
  for(const en of serverEnemies.values()){if(en.dead)continue;en.t.group.position.x+=(en.x-en.t.group.position.x)*Math.min(1,dt*12);en.t.group.position.z+=(en.z-en.t.group.position.z)*Math.min(1,dt*12);en.t.group.rotation.y+=normA(en.heading-en.t.group.rotation.y)*Math.min(1,dt*12);en.t.turret?.rotation.set(0,normA(en.aim-en.t.group.rotation.y),0);en.t.barrel.rotation.x=-(en.aimPitch||0)}
@@ -2036,22 +2075,25 @@ $('touchFire').addEventListener('pointercancel',releaseTouchFire);
 addEventListener('pointerdown',e=>{
  if(!hasTouchInput||e.pointerType!=='touch'||!playing||player.dead||e.target.closest('#touchControls'))return;
  if(e.clientX<innerWidth*.4)return;
- touchLookPointerId=e.pointerId;touchLookX=e.clientX;touchLookY=e.clientY;
+ touchLookPointerId=e.pointerId;touchLookX=e.clientX;touchLookY=e.clientY;touchLookDX=0;touchLookDY=0;
 });
 addEventListener('pointermove',e=>{
  if(e.pointerId!==touchLookPointerId)return;
  const dx=e.clientX-touchLookX,dy=e.clientY-touchLookY;
  touchLookX=e.clientX;touchLookY=e.clientY;
  if($('chatInput').style.display==='block'||player.dead)return;
- const sensNow=scoped?cfg.scopeSens:cfg.sens;
- player.aim-=dx*(scoped?.0035:.006)*sensNow;
- player.aimPitch=THREE.MathUtils.clamp(player.aimPitch-dy*(scoped?.0035:.005),MIN_GUN_PITCH,MAX_GUN_PITCH);
+ touchLookDX+=dx;touchLookDY+=dy;
 },{passive:false});
-const endTouchLook=e=>{if(e.pointerId===touchLookPointerId)touchLookPointerId=null};
+const endTouchLook=e=>{
+ if(e.pointerId!==touchLookPointerId)return;
+ touchLookPointerId=null;touchLookDX=0;touchLookDY=0;
+};
 addEventListener('pointerup',endTouchLook);
 addEventListener('pointercancel',endTouchLook);
+addEventListener('orientationchange',syncTouchOrientation);
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{
+ if(hasTouchInput)return;
  mx=(e.clientX/innerWidth-.5)*2;my=(e.clientY/innerHeight-.5)*2;
  if(document.pointerLockElement){
   player.aim-=e.movementX*(scoped?.0012*cfg.scopeSens:.0028*cfg.sens);
@@ -2063,6 +2105,10 @@ const SETTINGS_KEY='steel-front-settings-v1';
 const defaultCfg={quality:hasTouchInput?'low':'high',aa:hasTouchInput?'off':'msaa4',shadows:!hasTouchInput,ao:!hasTouchInput,bloom:!hasTouchInput,weather:!hasTouchInput,fov:62,sens:1.0,scopeSens:1.0,shake:true,volume:.8,mute:false,minimap:true,hints:true,perf:true,fpsCap:0,skin:'woodland',flag:'VN',name:'Commander',ammo:'apfsds',barrel:'standard',style:'t72'};
 const cfg=(()=>{try{return Object.assign({},defaultCfg,JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'))}catch{return {...defaultCfg}}})();
 function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(cfg))}catch{}}
+if(hasTouchInput&&['high','ultra'].includes(cfg.quality)){
+ cfg.quality='low';cfg.aa='off';cfg.shadows=false;cfg.ao=false;cfg.bloom=false;cfg.weather=false;
+ saveSettings();
+}
 function applySettings(){
  const prCap=cfg.quality==='low'?1:cfg.quality==='medium'?1.25:cfg.quality==='high'?1.5:2;
  const pr=Math.min(devicePixelRatio,prCap);
@@ -2203,7 +2249,8 @@ $('overlay').addEventListener('click',e=>{
  if(!paused)reset();
  $('overlay').querySelector('h2').textContent=netOnline?(netMode==='pvp'?'PvP Arena':'Co-op Base Defense — Forward Sector 7'):'Solo Campaign — Forward Sector 7';
  paused=false;
- $('overlay').style.display='none';playing=true;
+ if(hasTouchInput)requestLandscape();
+ $('overlay').style.display='none';playing=true;syncTouchOrientation();
  try{Promise.resolve(renderer.domElement.requestPointerLock?.()).catch(()=>{})}catch{}
 });
 renderCareer();
