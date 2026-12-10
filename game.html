@@ -286,7 +286,7 @@ html.touch-device #rotatePrompt span{display:block;max-width:380px;margin-top:12
  <button id="joinRoomBtn" type="button">Connect Room</button>
 </div>
 <div class="ovBtns"><div id="go">▶ START OPERATION</div><button id="openGarage" type="button">🎨 TANK &amp; FLAG</button><button id="openSettings" type="button">⚙ SETTINGS</button></div>
-<small>Team up, survive five escalating assault waves, earn commander XP, and complete the daily contract.</small><div id="publisherBrand" aria-label="Made by PREMT">PREMT</div></div>
+<small>Team up, survive five escalating assault waves, earn commander XP, and complete the daily contract.</small><div id="publisherBrand" aria-label="Made by Premt">Premt</div></div>
 <div id="garageModal">
  <div class="setCard">
   <section class="garageStage" aria-label="Live 3D tank preview">
@@ -1218,6 +1218,7 @@ const spriteTex=(()=>{const c=document.createElement('canvas');c.width=c.height=
 const bulletGeo=new THREE.CylinderGeometry(.06,.11,2.6,8).rotateX(Math.PI/2);
 const bulletMat=new THREE.MeshBasicMaterial();bulletMat.color.setRGB(5.2,3.2,1.1);
 const bullets=[],parts=[];
+const PART_CAP=hasTouchInput?160:420;
 const markMesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(.65,1.0).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x080706,transparent:true,opacity:.35,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),900);
 {const z=new THREE.Matrix4().makeScale(0,0,0);for(let i=0;i<900;i++)markMesh.setMatrixAt(i,z)}
 scene.add(markMesh);let markI=0;const mo=new THREE.Object3D();
@@ -1230,17 +1231,19 @@ const scorches=[];let scI=0;
 function scorch(x,z,s){const gm=new THREE.PlaneGeometry(s,s).rotateX(-Math.PI/2);let m=scorches[scI];if(!m){m=new THREE.Mesh(gm,scMat);scene.add(m);scorches[scI]=m}else m.geometry=gm;
  m.position.set(x,.1,z);m.rotation.y=R(0,6);scI=(scI+1)%30}
 function spawnPart(pos,vel,color,size,life,grow=1,op=1,bright=true){
+ if(parts.length>=PART_CAP)return;
  const col=new THREE.Color(color);if(bright)col.multiplyScalar(1.6);
  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:spriteTex,color:col,transparent:true,opacity:op,depthWrite:false,blending:bright?THREE.AdditiveBlending:THREE.NormalBlending}));
  m.position.copy(pos);m.scale.setScalar(size*1.7);scene.add(m);parts.push({m,vel,life,max:life,grow,op,size:size*1.7});
 }
 
 let boom=0;
+const FX_CAP=hasTouchInput?360:900;
 const fx=[],rings=[],flying=[],landed=[];
 const ringGeo=new THREE.RingGeometry(.8,1,48).rotateX(-Math.PI/2);
 const fireLights=[0,1,2].map(()=>{const l=new THREE.PointLight(0xff7a2a,0,38,2);scene.add(l);return l});
 function emit(pos,vel,o){
- if(fx.length>1500&&!o.hi)return;
+ if(fx.length>=FX_CAP)return;
  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:spriteTex,color:o.c0,transparent:true,opacity:o.o??1,depthWrite:false,blending:o.add?THREE.AdditiveBlending:THREE.NormalBlending}));
  m.position.copy(pos);m.scale.setScalar(o.s0);scene.add(m);
  fx.push({m,vel,life:o.life,max:o.life,s0:o.s0,s1:o.s1,c0:new THREE.Color(o.c0),c1:new THREE.Color(o.c1??o.c0),o:o.o??1,g:o.g||0,drag:o.drag??1.2,add:!!o.add});
@@ -1734,8 +1737,15 @@ function updateBoom(dt){
   if(Math.random()<dt*6)emit(new THREE.Vector3(s.x,top+.5,s.z),new THREE.Vector3(R(-5,5),R(6,12),R(-5,5)),{life:R(.6,1.2),s0:.25,s1:.05,c0:0xffe9a0,c1:0xff6a10,add:true,g:22,drag:.15,hi:true});
  }
  const pp=player.t.group.position;
- const bl=smokers.filter(s=>s.fire).sort((a,b)=>Math.hypot(a.x-pp.x,a.z-pp.z)-Math.hypot(b.x-pp.x,b.z-pp.z));
- fireLights.forEach((l,i)=>{const s=bl[i];if(!s||Math.hypot(s.x-pp.x,s.z-pp.z)>70){l.intensity=0;return}
+ const nearest=[null,null,null],nearestDist=[Infinity,Infinity,Infinity];
+ for(const s of smokers){if(!s.fire)continue;const dx=s.x-pp.x,dz=s.z-pp.z,d=dx*dx+dz*dz;
+  if(d>=70*70)continue;
+  for(let i=0;i<nearest.length;i++)if(d<nearestDist[i]){
+   for(let j=nearest.length-1;j>i;j--){nearest[j]=nearest[j-1];nearestDist[j]=nearestDist[j-1]}
+   nearest[i]=s;nearestDist[i]=d;break;
+  }
+ }
+ fireLights.forEach((l,i)=>{const s=nearest[i];if(!s){l.intensity=0;return}
   l.position.set(s.x,(s.h||1)+1.5,s.z);l.intensity=(70+R(-25,25))*(s.big?2:1)});
  boom*=Math.exp(-dt*5.5);
  gradePass.uniforms.boom.value=boom;
@@ -1805,6 +1815,7 @@ function drawMinimap(){
 
 // ===== GAMEPLAY LOOP =====
 let mx=0,my=0,hitTimer=0,dmgTimer=0;
+let hudElapsed=0,minimapElapsed=0;
 function update(dt){
  if(!playing||hasTouchInput&&innerHeight>innerWidth){if(engGain)engGain.gain.value=0;return}
  if(engOsc&&engGain){engOsc.frequency.value=34+Math.abs(player.v)*3.4;engGain.gain.value=muted?0:.045+Math.abs(player.v)*.004}
@@ -1905,11 +1916,15 @@ function update(dt){
    objective=status+' • Next wave in '+Math.ceil(intermission)+'s';
   }
  }
- $('en').textContent=netOnline&&netMode==='pvp'?'PvP Arena • Players: '+(1+remotePlayers.size):'Enemy tanks remaining: '+alive;
- $('missionMode').textContent=netOnline?(netMode==='pvp'?'PvP Arena':'Co-op Base Defense'):'Solo Campaign';
- $('objective').textContent=netOnline&&netMode==='pvp'?'Free-For-All • Eliminate rival tanks':objective;
- updateHUD();
- drawMinimap();
+ hudElapsed+=dt;minimapElapsed+=dt;
+ if(hudElapsed>=.05){
+  hudElapsed%=.05;
+  $('en').textContent=netOnline&&netMode==='pvp'?'PvP Arena • Players: '+(1+remotePlayers.size):'Enemy tanks remaining: '+alive;
+  $('missionMode').textContent=netOnline?(netMode==='pvp'?'PvP Arena':'Co-op Base Defense'):'Solo Campaign';
+  $('objective').textContent=netOnline&&netMode==='pvp'?'Free-For-All • Eliminate rival tanks':objective;
+  updateHUD();
+ }
+ if(minimapElapsed>=.1){minimapElapsed%=.1;drawMinimap()}
 }
 function gameOver(){
  if(campaignEnded)return;campaignEnded=true;
@@ -2026,14 +2041,15 @@ function updateLabels(){
   el.lastChild.firstChild.style.width=Math.max(0,Math.min(100,it.hp/it.max*100))+'%';
  }
 }
-let last=performance.now(),fpsFrames=0,fpsTime=0,fpsVal=60,loopRaf=0;
+let last=performance.now(),fpsFrames=0,fpsTime=0,fpsVal=60,loopRaf=0,labelElapsed=0;
 function loop(now){
  loopRaf=0;
  if(document.hidden)return;
  if(cfg.fpsCap>0&&now-last<(1000/cfg.fpsCap)-1){loopRaf=requestAnimationFrame(loop);return}
  const dt=Math.min(.05,(now-last)/1000);last=now;
  fpsFrames++;fpsTime+=dt;if(fpsTime>=.5){fpsVal=Math.round(fpsFrames/fpsTime);fpsFrames=0;fpsTime=0;$('perfHud').textContent=`FPS: ${fpsVal} • Ping: ${netOnline?netPing+' ms':'--'}`}
- update(dt);updateFx(dt);updateDestruction(dt);updateBoom(dt);updateCam(dt);updateLabels();
+ update(dt);updateFx(dt);updateDestruction(dt);updateBoom(dt);updateCam(dt);
+ labelElapsed+=dt;if(labelElapsed>=1/30){labelElapsed%=1/30;updateLabels()}
  gradePass.uniforms.time.value=(now*.001)%100;
  composer.render();loopRaf=requestAnimationFrame(loop);
 }
